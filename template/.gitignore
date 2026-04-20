@@ -2,8 +2,6 @@
 build/*
 release/*
 
-# IDE (each project may have its own)
-.vscode/
 
 # Python
 __pycache__/

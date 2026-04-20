@@ -10,10 +10,6 @@ build/
 .venv/
 venv/
 
-# IDE
-.vscode/
-.idea/
-
 # OS
 .DS_Store
 
