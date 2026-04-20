@@ -4,6 +4,14 @@
         "name":"example-app",
         "version":"1.0.0"
     },
+    "wifi":
+    {
+        "sta_ssid":"",
+        "sta_password":"",
+        "ap_ssid":"MyWifiMcuConfigAP",
+        "ap_password":"MyWifiMcuConfigAP",
+        "hostname":"my-wifimcu"
+    },
     "variables":[
         {
             "name":"MyString32",

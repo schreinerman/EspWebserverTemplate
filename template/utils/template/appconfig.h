@@ -25,6 +25,7 @@
  **
  ** History:
  ** - 2021-2-3  1.00  Manuel Schreiner
+ ** - 2026-04-20  1.10  Manuel Schreiner  Added WiFi AP and hostname fields
  *******************************************************************************
  */
 
@@ -34,8 +35,8 @@
 /* C binding of definitions if building with C++ compiler */
 //#ifdef __cplusplus
 //extern "C"
-//{
-//#endif
+ //{
+ //#endif
 
 /**
  *******************************************************************************
@@ -51,12 +52,12 @@
 
 /**
  *******************************************************************************
-** \page appconfig_module_includes Required includes in main application
-** \brief Following includes are required
-** @code
-** #include "appconfig.h"
-** @endcode
-**
+ ** \page appconfig_module_includes Required includes in main application
+ ** \brief Following includes are required
+ ** @code
+ ** #include "appconfig.h"
+ ** @endcode
+ **
  *******************************************************************************
  */
 
@@ -78,8 +79,13 @@
 #define APP_VERSION "V1.0.0"
 #define APP_NAME "MYAPP"
 
-#define INITIAL_SSID_STATION_MODE "MyWifi"
-#define INITIAL_PASSWORD_STATION_MODE "MyPassword"
+#define INITIAL_SSID_STATION_MODE ""
+#define INITIAL_PASSWORD_STATION_MODE ""
+
+#define INITIAL_SSID_AP_MODE "MyWifiMcuConfigAP"
+#define INITIAL_PASSWORD_AP_MODE "MyWifiMcuConfigAP"
+
+#define INITIAL_HOSTNAME "my-wifimcu"
 
 #define INITIAL_WWW_NAME "admin"
 #define INITIAL_WWW_PASS "admin"
@@ -95,6 +101,9 @@ typedef struct __attribute__((__packed__)) stc_appconfig
 {
   char ssidStation[32];
   char passwordStation[32];
+  char ssidAp[32];
+  char passwordAp[32];
+  char hostname[32];
   char wwwUser[32];
   char wwwPass[32];
   /*APPVARS_DEFINITION*/
@@ -123,6 +132,12 @@ const char* AppConfig_GetStaSsid(void);
 const char* AppConfig_GetStaPassword(void);
 void AppConfig_SetStaSsid(const char* ssid);
 void AppConfig_SetStaPassword(const char* pass);
+const char* AppConfig_GetApSsid(void);
+const char* AppConfig_GetApPassword(void);
+void AppConfig_SetApSsid(const char* ssid);
+void AppConfig_SetApPassword(const char* pass);
+const char* AppConfig_GetHostname(void);
+void AppConfig_SetHostname(const char* hostname);
 const char* AppConfig_GetWwwUser(void);
 void AppConfig_SetWwwUser(const char* WwwUser);
 const char* AppConfig_GetWwwPass(void);

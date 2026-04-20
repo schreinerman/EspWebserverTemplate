@@ -21,6 +21,7 @@
  **
  ** History:
  ** - 2021-07-20  1.00  Manuel Schreiner  First Release
+ ** - 2026-04-20  1.10  Manuel Schreiner  Refactored: WiFi credentials from AppConfig, RP2350 support
  *******************************************************************************
  */
 
@@ -49,7 +50,7 @@
   #include <WiFi.h>
   #include <WebServer.h>
   #include <ESPmDNS.h>
-#elif defined(ARDUINO_ARCH_RP2040)
+#elif defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
   #include <WiFi.h>
   #include <WebServer.h>
   #include <LEAmDNS.h>
@@ -90,11 +91,7 @@
  ** Local variable definitions ('static') 
  *******************************************************************************
  */
-    
-const char *ssidAp = "MyWifiMcuConfigAP";
-const char *passwordAp = "MyWifiMcuConfigAP";
-const char *hostName = "my-wifimcu";
-
+     
 static int minsLast = 0;
 static int hoursLast = 0;
 static int daysLast = 0;
@@ -102,9 +99,7 @@ static uint32_t u32LastMillis = 0;
 
 #if defined(ARDUINO_ARCH_ESP8266)
 static ESP8266WebServer webServer(80);
-#elif defined(ARDUINO_ARCH_ESP32)
-static WebServer webServer(80);
-#elif defined(ARDUINO_ARCH_RP2040)
+#else
 static WebServer webServer(80);
 #endif
 
@@ -121,9 +116,7 @@ static WebServer webServer(80);
  */
 
 void setup() {
-  // put your setup code here, to run once:
-
-  //intiate serial port
+  // Initialize serial port
   Serial.begin(115200);
   Serial.println("");
   Serial.println("Welcome...");
@@ -132,24 +125,28 @@ void setup() {
 
   UserLedButton_Init();
 
-  //initiate WIFI
-
+  // Initialize WiFi with credentials from AppConfig
   #if defined(ARDUINO_ARCH_ESP8266)
-     WiFi.hostname(hostName);
+     WiFi.hostname(AppConfig_GetHostname());
   #elif defined(ARDUINO_ARCH_ESP32)
-     WiFi.setHostname(hostName);
-  #elif defined(ARDUINO_ARCH_RP2040)
-     WiFi.setHostname(hostName);
+     WiFi.setHostname(AppConfig_GetHostname());
+  #elif defined(ARDUINO_ARCH_RP2040) || defined(ARDUINO_ARCH_RP2350)
+     WiFi.setHostname(AppConfig_GetHostname());
   #endif
   
   Serial.println("Trying to connect with accesspoint (can take a while)...");
-  WifiMcuCtrl_DualModeInit((char*)AppConfig_GetStaSsid(),(char*)AppConfig_GetStaPassword(),ssidAp,passwordAp);
-                                                                  
+  WifiMcuCtrl_DualModeInit(
+      (char*)AppConfig_GetStaSsid(),
+      (char*)AppConfig_GetStaPassword(),
+      (char*)AppConfig_GetApSsid(),
+      (char*)AppConfig_GetApPassword()
+  );
+                                                               
   Serial.println("");
   Serial.print("IP address: ");
   Serial.println(WiFi.localIP());
 
-  if (MDNS.begin(hostName)) {
+  if (MDNS.begin(AppConfig_GetHostname())) {
     Serial.println("MDNS responder started");
   }
   
@@ -175,9 +172,9 @@ void setup() {
   #endif
   
   MDNS.addService("http", "tcp", 80);
-  MDNS.addService("my-wifimcu","tcp",80);
+  MDNS.addService(AppConfig_GetHostname(), "tcp", 80);
 
-  //add your initial stuff here
+  // Add your initial stuff here
 }
 
 void RunEveryMinute(uint8_t u8Hours, uint8_t u8Minutes)
@@ -206,7 +203,7 @@ void loop() {
   DateTimeParts parts = DateTime.getParts();
   #endif
 
-  // put your main code here, to run repeatedly:
+  // Main loop
   #if defined(ARDUINO_ARCH_ESP8266)
   MDNS.update();
   #endif
@@ -244,5 +241,5 @@ void loop() {
   }
   #endif
 
-  //add your cyclic stuff here
+  // Add your cyclic stuff here
 }
