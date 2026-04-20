@@ -12,16 +12,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
-    - name: configure
+    - uses: actions/checkout@v4
+
+    - name: Install Python dependencies & arduino-cli
       run: |
         sudo chmod +x ./build.sh
         ./build.sh prepare
-      shell: bash
-    - name: make
+
+    - name: Make firmware
       run: ./build.sh build
-    - uses: actions/upload-artifact@v3
+
+    - uses: actions/upload-artifact@v4
       with:
-        name: maerklin293xx-gw-app
+        name: firmware
         path: release/*
       

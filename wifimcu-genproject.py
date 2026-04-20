@@ -81,7 +81,7 @@ def _ignore_template_dirs(src: Path, names: list[str]) -> set[str]:
     Returns:
         Set of directory names to ignore.
     """
-    return {name for name in names if name in (".vscode", ".github")}
+    return {name for name in names if name in (".vscode",)}
 
 
 def copy_template(src: Path, dst: Path) -> None:
