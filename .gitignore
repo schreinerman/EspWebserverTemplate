@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__
+/bad
+/e2e-out
+/existing
+/minimal-test
+/type-test
