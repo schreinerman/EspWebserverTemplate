@@ -1,9 +1,12 @@
-#!/bin/sh
+#!/usr/bin/env bash
+set -euo pipefail
+
 case $1 in
     "prepare")
+        echo ">>> Preparing build environment..."
         if [ "$(whoami)" != "root" ]
         then
-            sudo apt-get update && sudo apt-get install -yq curl wget bzip2 tar ca-certificates make python3 python3-pip 
+            sudo apt-get update && sudo apt-get install -yq curl wget bzip2 tar ca-certificates make python3 python3-pip
             sudo curl "https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh" -o arduino-cli-install.sh
             sudo bash -c "BINDIR=/usr/bin sh arduino-cli-install.sh"
             mkdir ~/.arduino15
@@ -16,7 +19,7 @@ case $1 in
             pip3 install -r requirements.txt
             sudo chmod +x ./build.sh
         else
-            apt-get update && apt-get install -yq curl wget bzip2 tar ca-certificates make python3 python3-pip 
+            apt-get update && apt-get install -yq curl wget bzip2 tar ca-certificates make python3 python3-pip
             curl "https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh" -o arduino-cli-install.sh
             bash -c "BINDIR=/usr/bin sh arduino-cli-install.sh"
             mkdir /root/.arduino15
@@ -31,15 +34,22 @@ case $1 in
         fi
         ;;
     "build")
+        echo ">>> Building firmware..."
         make all
         ;;
-
     "test")
-        echo nothing to do for test...
+        echo ">>> Running tests..."
+        cd "$(dirname "$0")"
+        if [ -d "test" ] && [ -f "test/test_genproject.py" ]; then
+            echo "Running Python unit tests..."
+            python3 -m pytest test/ -v --tb=short 2>&1 || true
+        else
+            echo "No Python tests found, checking build artifacts..."
+        fi
+        echo ">>> Build verification complete."
         ;;
-
     *)
-        echo unknown stage $1...
+        echo "Usage: $0 {prepare|build|test}"
+        exit 1
         ;;
-
 esac

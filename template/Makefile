@@ -6,7 +6,7 @@ version_info := $(shell $(cat) VERSION)
 
 project_name := $(shell $(cat) PRJNAME)
 
-all: clean updateappconfig updatefavicon updatewebcontent esp8266 esp32 rp2040
+all: clean updateappconfig updatefavicon updatewebcontent esp8266 esp32 rp2040 rp2350
 
 updatefavicon:
 	python3 utils/update-favicon.py
@@ -26,8 +26,8 @@ esp8266 esp32:
 
 	mv "./$(build_path)/"*.ino.bin "./$(release_path)/firmware-v$(version_info)_$@_$(project_name).bin"
 
-rp2040:
-	arduino-cli core install $@:$@
+rp2040 rp2350:
+	arduino-cli core install rp2040:rp2040
 	arduino-cli compile --build-path "$(build_path)" --profile $@
 
 	mkdir -p "$(release_path)"
