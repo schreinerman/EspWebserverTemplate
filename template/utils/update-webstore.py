@@ -1,114 +1,192 @@
+#!/usr/bin/env python3
+"""Generate htmlfs.cpp from HTML/CSS/assets in the html/ directory.
+
+This script reads all files from the html/ directory, embeds them as
+C byte arrays, and generates route handlers for the web server.
+HTML files are minified before embedding.
+
+Usage:
+    python3 update-webstore.py  # Runs in current project directory
+"""
+
+from __future__ import annotations
+
 import os
-import htmlmin
+from pathlib import Path
 
-def main(): 
-    strInitScript = "#if defined(ARDUINO_ARCH_ESP8266)\r\n"
-    strInitScript += "  ESP8266WebServer* _pServer;\r\n"
-    strInitScript += "#else\r\n"
-    strInitScript += "  WebServer* _pServer;\r\n"
-    strInitScript += "#endif\r\n"
-    strInitScript += "#if defined(ARDUINO_ARCH_ESP8266)\r\n"
-    strInitScript += "  void HtmlFs_Init(ESP8266WebServer* pServer)\r\n"
-    strInitScript += "#else\r\n"
-    strInitScript += "  void HtmlFs_Init(WebServer* pServer)\r\n"
-    strInitScript += "#endif\r\n"
-    strInitScript += "{\r\n"
-    strInitScript += "    _pServer = pServer;\r\n"
-    strInitScript += "    _pServer->on(\"/\", []() {\r\n"
-    strInitScript += "        WifiMcuCtrl_KeepAlive();\r\n"
-    strInitScript += "        _pServer->send(200, \"text/html\", (char*)au8index_html);\r\n"
-    strInitScript += "    });\r\n"
+try:
+    import htmlmin
+except ImportError:
+    htmlmin = None  # htmlmin unavailable (e.g., Python 3.14+ removed cgi module)
 
-    projectPath = os.path.dirname(os.path.realpath(__file__))
-    if os.path.basename(projectPath) == "utils":
-        projectPath = os.path.join(projectPath,os.pardir)
 
-    htmlFile = os.path.join(projectPath,"src","wifimcu","htmlfs.cpp")
+def get_content_type(filename: str) -> str:
+    """Get the MIME content type for a file extension.
 
-    htmlFsFile = open(htmlFile, 'w') 
-    htmlFsFile.write("#include \"htmlfs.h\"\r\n")
-    htmlFsFile.write("#include \"wifimcuctrl.h\"\r\n")
-    htmlFsFile.write("#include <stdint.h>\r\n")
-    htmlFsFile.write("#include <Arduino.h>\r\n")
-    htmlFsFile.write("#if defined(ARDUINO_ARCH_ESP8266)\r\n")
-    htmlFsFile.write("  #include <ESP8266WebServer.h>\r\n")
-    htmlFsFile.write("#else\r\n")
-    htmlFsFile.write("  #include <WebServer.h>\r\n")
-    htmlFsFile.write("#endif\r\n")
+    Args:
+        filename: The filename to check.
 
-    os.chdir(projectPath)
+    Returns:
+        MIME content type string.
+    """
+    if filename.endswith(".html"):
+        return "text/html"
+    if filename.endswith(".xml"):
+        return "text/xml"
+    if filename.endswith(".png"):
+        return "image/png"
+    if filename.endswith(".jpg") or filename.endswith(".jpeg"):
+        return "image/jpeg"
+    if filename.endswith(".svg"):
+        return "image/svg"
+    if filename.endswith(".ico"):
+        return "image/ico"
+    return "text/plain"
 
-    for subdir, dirs, files in os.walk("html"):
+
+def sanitize_var_name(name: str) -> str:
+    """Sanitize a filename into a valid C variable name.
+
+    Args:
+        name: Original filename.
+
+    Returns:
+        Sanitized name safe for C identifiers.
+    """
+    return name.replace("/", "_").replace(".", "_").replace("-", "_")
+
+
+def main() -> None:
+    """Main entry point."""
+    script_dir = Path(__file__).resolve().parent
+    project_dir = script_dir.parent if script_dir.name == "utils" else script_dir
+
+    html_file = project_dir / "src" / "wifimcu" / "htmlfs.cpp"
+    html_dir = project_dir / "html"
+
+    if not html_dir.is_dir():
+        print(f"Error: html/ directory not found: {html_dir}", file=sys.stderr)
+        return
+
+    # Collect all files in html/ directory
+    html_files: list[tuple[str, str, str]] = []  # (filepath, var_name, content_type)
+
+    for root, dirs, files in os.walk(str(html_dir)):
         for filename in files:
-            filepath = subdir + os.sep + filename
-            if (filename != ".DS_Store"):
-                fileName = filepath
+            if filename == ".DS_Store":
+                continue
 
-                fileType = "text/plain"
-                if fileName.endswith("html"):
-                    fileType = "text/html"
-                if fileName.endswith("xml"):
-                    fileType = "text/xml"
-                if fileName.endswith("png"):
-                    fileType = "image/png"
-                if fileName.endswith("jpg"):
-                    fileType = "image/jpeg"
-                if fileName.endswith("svg"):
-                    fileType = "image/svg"
-                if fileName.endswith("ico"):
-                    fileType = "image/ico"
+            filepath = os.path.join(root, filename)
+            content_type = get_content_type(filename)
+            rel_path = os.path.relpath(filepath, str(project_dir))
+            var_name = sanitize_var_name(rel_path)
 
-                strFileName = fileName[5:]
-                strInitScript += "    _pServer->on(\"/" + strFileName + "\", []() {\r\n"
-                strInitScript += "        WifiMcuCtrl_KeepAlive();\r\n"
-                strFileName = strFileName.replace("/","_")
-                strFileName = strFileName.replace(".","_")
-                strFileName = strFileName.replace("-","_")
-                if (fileType.startswith("text")):
-                    strInitScript += "        _pServer->send(200, \"" + fileType + "\", (char*)au8" + strFileName + ");\r\n"
-                else:
-                    fileSize = os.path.getsize(fileName)
-                    strInitScript += "        _pServer->send_P(200, \"" + fileType + "\", (char*)au8" + strFileName + "," + str(fileSize) + ");\r\n"
-                strInitScript += "    });\r\n"
+            file_type = "text" if content_type.startswith("text") else "binary"
+            html_files.append((filepath, var_name, file_type, content_type))
 
-                if (fileType.startswith("text")):
-                    readFile = open(fileName, 'r') 
-                    Lines = readFile.readlines() 
-                    readFile.close()
-                    htmlFsFile.write("const PLACE_IROM char au8" + strFileName + "[] = ")
+    # Build init script
+    init_script_lines = [
+        "#if defined(ARDUINO_ARCH_ESP8266)\r\n",
+        "  ESP8266WebServer* _pServer;\r\n",
+        "#else\r\n",
+        "  WebServer* _pServer;\r\n",
+        "#endif\r\n",
+        "#if defined(ARDUINO_ARCH_ESP8266)\r\n",
+        "  void HtmlFs_Init(ESP8266WebServer* pServer)\r\n",
+        "#else\r\n",
+        "  void HtmlFs_Init(WebServer* pServer)\r\n",
+        "#endif\r\n",
+        "{\r\n",
+        "    _pServer = pServer;\r\n",
+    ]
 
+    # Open output file
+    with open(html_file, "w", encoding="utf-8") as f:
+        # Write includes
+        f.write('#include "htmlfs.h"\r\n')
+        f.write('#include "wifimcuctrl.h"\r\n')
+        f.write('#include <stdint.h>\r\n')
+        f.write('#include <Arduino.h>\r\n')
+        f.write('#if defined(ARDUINO_ARCH_ESP8266)\r\n')
+        f.write("  #include <ESP8266WebServer.h>\r\n")
+        f.write("#else\r\n")
+        f.write("  #include <WebServer.h>\r\n")
+        f.write("#endif\r\n")
 
-                    count = 0
-                    # Strips the newline character 
-                    for line in Lines:
-                        lineTmp = line
-                        if (fileType.endswith("html")):
+        # Process each file
+        for filepath, var_name, file_type, content_type in html_files:
+            # Build route handler
+            route_path = os.path.relpath(filepath, str(project_dir))
+            route_path = route_path.replace(os.sep, "/")
+
+            init_script_lines.append(f'    _pServer->on("{route_path}", []() {{\r\n')
+            init_script_lines.append("        WifiMcuCtrl_KeepAlive();\r\n")
+
+            if file_type == "text":
+                init_script_lines.append(
+                    f'        _pServer->send(200, "{content_type}", (char*)au8{var_name});\r\n'
+                )
+            else:
+                file_size = os.path.getsize(filepath)
+                init_script_lines.append(
+                    f'        _pServer->send_P(200, "{content_type}", (char*)au8{var_name}, {file_size});\r\n'
+                )
+            init_script_lines.append("    });\r\n")
+
+            # Write embedded data
+            if file_type == "text":
+                f.write(f"const PLACE_IROM char au8{var_name}[] = ")
+
+                try:
+                    with open(filepath, "r", encoding="utf-8") as hf:
+                        lines = hf.readlines()
+
+                    for line in lines:
+                        processed = line
+                        if content_type == "text/html" and htmlmin is not None:
                             try:
-                                lineTmp = htmlmin.minify(lineTmp,remove_comments=True, remove_empty_space=True,remove_all_empty_space=True)
-                            except:
-                                print("Could not optimize html")
-                        lineTmp = lineTmp.replace("\"","\\\"")
-                        lineTmp = lineTmp.replace("\r\n","")
-                        lineTmp = lineTmp.replace("\n","")
-                        lineTmp = "\"" + lineTmp + "\\r\\n\"\r\n"
-                        htmlFsFile.write(lineTmp)
+                                processed = htmlmin.minify(
+                                    processed,
+                                    remove_comments=True,
+                                    remove_empty_space=True,
+                                    remove_all_empty_space=True,
+                                )
+                            except Exception:
+                                pass  # Keep original line if minification fails
 
-                    htmlFsFile.write(";\r\n")
-                else:
-                    htmlFsFile.write("const PLACE_IROM uint8_t au8" + strFileName + "[" + str(fileSize) + "] = {")
-                    readBinFile = open(fileName, 'rb');
-                    byte = readBinFile.read(1)
-                    while byte:
-                        htmlFsFile.write(hex(bytearray(byte)[0]) + ", ")
-                        byte = readBinFile.read(1)
-                    htmlFsFile.write("};\r\n")    
+                        processed = processed.replace('"', '\\"')
+                        processed = processed.replace("\r\n", "")
+                        processed = processed.replace("\n", "")
+                        f.write(f'"{processed}\\r\\n"\r\n')
 
-    strInitScript += "}\r\n"
+                except (OSError, UnicodeDecodeError) as e:
+                    print(f"Warning: Could not read {filepath}: {e}", file=sys.stderr)
 
-    htmlFsFile.write("\r\n" + strInitScript);
+                f.write(";\r\n")
 
+            else:
+                # Binary file
+                file_size = os.path.getsize(filepath)
+                f.write(f"const PLACE_IROM uint8_t au8{var_name}[{file_size}] = {{")
 
-    htmlFsFile.close()
+                try:
+                    with open(filepath, "rb") as bf:
+                        byte = bf.read(1)
+                        while byte:
+                            f.write(f"{hex(bytearray(byte)[0])}, ")
+                            byte = bf.read(1)
+                except OSError as e:
+                    print(f"Warning: Could not read {filepath}: {e}", file=sys.stderr)
+
+                f.write("};\r\n")
+
+    # Write init script at end of file
+    init_script_lines.append("}\r\n")
+    with open(html_file, "a", encoding="utf-8") as f:
+        f.write("\r\n" + "".join(init_script_lines))
+
+    print(f"Generated {html_file}")
+
 
 if __name__ == "__main__":
     main()
