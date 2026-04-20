@@ -43,6 +43,10 @@ case $1 in
         if [ -d "test" ] && [ -f "test/test_genproject.py" ]; then
             echo "Running Python unit tests..."
             python3 -m pytest test/ -v --tb=short 2>&1 || true
+            if [ -f "test/test_compile.py" ] && [ "${RUN_COMPILE_TESTS:-false}" = "true" ]; then
+                echo "Running compile tests..."
+                python3 -m pytest test/test_compile.py -v --tb=short -m compile 2>&1 || true
+            fi
         else
             echo "No Python tests found, checking build artifacts..."
         fi
