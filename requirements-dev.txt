@@ -1,0 +1,9 @@
+# Development dependencies
+pytest>=7.0
+pytest-cov>=4.0
+
+# Build dependencies
+htmlmin>=0.1
+Pillow>=9.0
+pilkit>=2.0
+pyocd>=0.32
