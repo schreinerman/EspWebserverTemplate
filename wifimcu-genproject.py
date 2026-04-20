@@ -71,17 +71,6 @@ def validate_config(config_path: Path) -> dict:
     return data
 
 
-def _ignore_template_dirs(src: Path, names: list[str]) -> set[str]:
-    """Ignore template-only directories that should not be copied to generated projects.
-
-    Args:
-        src: Source directory path.
-        names: List of directory names in src.
-
-    Returns:
-        Set of directory names to ignore.
-    """
-    return {name for name in names if name in (".vscode",)}
 
 
 def copy_template(src: Path, dst: Path) -> None:
@@ -101,7 +90,7 @@ def copy_template(src: Path, dst: Path) -> None:
         sys.exit(1)
 
     try:
-        shutil.copytree(src, dst, dirs_exist_ok=False, ignore=_ignore_template_dirs)
+        shutil.copytree(src, dst, dirs_exist_ok=False)
     except shutil.Error as e:
         print(f"Error: Failed to copy template: {e}", file=sys.stderr)
         sys.exit(1)
