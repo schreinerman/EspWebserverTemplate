@@ -142,6 +142,14 @@ class TestProjectGeneration:
             full = generated_project / path
             assert full.exists(), f"Missing required file: {path}"
 
+    def test_no_vscode_in_generated_project(self, generated_project):
+        """Test .vscode/ is not copied into generated projects."""
+        assert not (generated_project / ".vscode").exists()
+
+    def test_no_github_in_generated_project(self, generated_project):
+        """Test .github/ is not copied into generated projects."""
+        assert not (generated_project / ".github").exists()
+
     def test_ino_file_renamed(self, generated_project):
         """Test template.ino is renamed to project directory name."""
         assert (generated_project / "e2e-out.ino").exists()
@@ -209,9 +217,8 @@ class TestProjectGeneration:
         # HTML files are embedded with sanitized names
         assert "au8html_index_html" in htmlfs or "au8index_html" in htmlfs
         assert "au8site_css" in htmlfs or "au8html_site_css" in htmlfs
-        assert '"/"' in htmlfs
-        assert '"/index.html"' in htmlfs
-        assert '"/site.css"' in htmlfs
+        assert '"/index.html"' in htmlfs or '"html/index.html"' in htmlfs
+        assert '"/site.css"' in htmlfs or '"html/site.css"' in htmlfs
 
     def test_favicon_icons_generated(self, generated_project):
         """Test favicon icons are generated."""

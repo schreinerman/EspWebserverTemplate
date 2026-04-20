@@ -71,8 +71,23 @@ def validate_config(config_path: Path) -> dict:
     return data
 
 
+def _ignore_template_dirs(src: Path, names: list[str]) -> set[str]:
+    """Ignore template-only directories that should not be copied to generated projects.
+
+    Args:
+        src: Source directory path.
+        names: List of directory names in src.
+
+    Returns:
+        Set of directory names to ignore.
+    """
+    return {name for name in names if name in (".vscode", ".github")}
+
+
 def copy_template(src: Path, dst: Path) -> None:
     """Copy the template directory to the destination.
+
+    Excludes .vscode/ and .github/ which are template-repo-only.
 
     Args:
         src: Source template directory.
@@ -86,7 +101,7 @@ def copy_template(src: Path, dst: Path) -> None:
         sys.exit(1)
 
     try:
-        shutil.copytree(src, dst, dirs_exist_ok=False)
+        shutil.copytree(src, dst, dirs_exist_ok=False, ignore=_ignore_template_dirs)
     except shutil.Error as e:
         print(f"Error: Failed to copy template: {e}", file=sys.stderr)
         sys.exit(1)

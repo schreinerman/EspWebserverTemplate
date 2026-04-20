@@ -1,4 +1,13 @@
+# Build artifacts
 build/*
 release/*
+
+# IDE (each project may have its own)
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
 .DS_Store
-__pycache__
