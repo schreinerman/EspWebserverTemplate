@@ -12,12 +12,34 @@ Usage:
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
-try:
-    import htmlmin
-except ImportError:
-    htmlmin = None  # htmlmin unavailable (e.g., Python 3.14+ removed cgi module)
+def html_minify(html_text, remove_comments=True, remove_empty_space=True, remove_all_empty_space=True):
+    """Minify HTML text without external dependencies.
+
+    Replacement for htmlmin.minify() — works on Python 3.14+.
+    Uses only stdlib (re module).
+
+    Args:
+        html_text: HTML string to minify.
+        remove_comments: Remove HTML comments.
+        remove_empty_space: Collapse multiple spaces/tabs to single space.
+        remove_all_empty_space: Remove all whitespace between tags.
+
+    Returns:
+        Minified HTML string.
+    """
+    if remove_comments:
+        html_text = re.sub(r'<!--.*?-->', '', html_text, flags=re.DOTALL)
+
+    if remove_all_empty_space:
+        html_text = re.sub(r'\s+', ' ', html_text)
+
+    if remove_empty_space:
+        html_text = re.sub(r'\s*([<>])\s*', r'\1', html_text)
+
+    return html_text.strip()
 
 
 def get_content_type(filename: str) -> str:
@@ -143,9 +165,9 @@ def main() -> None:
 
                     for line in lines:
                         processed = line
-                        if content_type == "text/html" and htmlmin is not None:
+                        if content_type == "text/html":
                             try:
-                                processed = htmlmin.minify(
+                                processed = html_minify(
                                     processed,
                                     remove_comments=True,
                                     remove_empty_space=True,

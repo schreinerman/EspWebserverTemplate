@@ -82,6 +82,33 @@ def generated_project(minimal_config):
     yield project_dir
 
 
+@pytest.fixture()
+def example_project(tmp_path):
+    """Generate the 'myfirstwebserver' example project from example_app.json.
+
+    Cleans up after the test.
+    """
+    example_conf = PROJECT_ROOT / "example_app.json"
+    project_dir = PROJECT_ROOT / "myfirstwebserver"
+
+    if project_dir.exists():
+        shutil.rmtree(project_dir)
+
+    result = subprocess.run(
+        [sys.executable, str(GENPROJECT), "--name", "myfirstwebserver", "--conf", str(example_conf)],
+        cwd=str(PROJECT_ROOT),
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, f"Example project generation failed: {result.stderr}"
+    assert project_dir.exists(), f"Example project not created at {project_dir}"
+
+    yield project_dir
+
+    if project_dir.exists():
+        shutil.rmtree(project_dir)
+
+
 class TestFirmwareCompile:
     """Tests that verify firmware actually compiles."""
 
@@ -206,3 +233,92 @@ class TestFirmwareCompile:
         assert "updateappconfig" in makefile
         assert "updatewebcontent" in makefile
         assert "updatefavicon" in makefile
+
+
+class TestExampleProject:
+    """Tests that the 'myfirstwebserver' example from the README builds for all targets."""
+
+    @pytest.mark.compile
+    def test_example_esp8266(self, example_project):
+        """Test that the example project compiles for ESP8266."""
+        result = subprocess.run(
+            ["make", "clean", "esp8266"],
+            cwd=str(example_project),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, f"Example ESP8266 compile failed:\n{result.stderr}\n{result.stdout}"
+        release_dir = example_project / "release"
+        bin_files = list(release_dir.glob("*.bin"))
+        assert len(bin_files) >= 1, f"No .bin files in release: {release_dir}"
+        bin_name = bin_files[0].name
+        assert "esp8266" in bin_name
+
+    @pytest.mark.compile
+    def test_example_esp32(self, example_project):
+        """Test that the example project compiles for ESP32."""
+        result = subprocess.run(
+            ["make", "clean", "esp32"],
+            cwd=str(example_project),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, f"Example ESP32 compile failed:\n{result.stderr}\n{result.stdout}"
+        release_dir = example_project / "release"
+        bin_files = list(release_dir.glob("*.bin"))
+        assert len(bin_files) >= 1, f"No .bin files in release: {release_dir}"
+        bin_name = bin_files[0].name
+        assert "esp32" in bin_name
+
+    @pytest.mark.compile
+    def test_example_rp2040(self, example_project):
+        """Test that the example project compiles for RP2040."""
+        result = subprocess.run(
+            ["make", "clean", "rp2040"],
+            cwd=str(example_project),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, f"Example RP2040 compile failed:\n{result.stderr}\n{result.stdout}"
+        release_dir = example_project / "release"
+        uf2_files = list(release_dir.glob("*.uf2"))
+        assert len(uf2_files) >= 1, f"No .uf2 files in release: {release_dir}"
+        uf2_name = uf2_files[0].name
+        assert "rp2040" in uf2_name
+
+    @pytest.mark.compile
+    def test_example_rp2350(self, example_project):
+        """Test that the example project compiles for RP2350."""
+        result = subprocess.run(
+            ["make", "clean", "rp2350"],
+            cwd=str(example_project),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, f"Example RP2350 compile failed:\n{result.stderr}\n{result.stdout}"
+        release_dir = example_project / "release"
+        uf2_files = list(release_dir.glob("*.uf2"))
+        assert len(uf2_files) >= 1, f"No .uf2 files in release: {release_dir}"
+        uf2_name = uf2_files[0].name
+        assert "rp2350" in uf2_name
+
+    @pytest.mark.compile
+    def test_example_make_all(self, example_project):
+        """Test that 'make all' builds all targets for the example project."""
+        result = subprocess.run(
+            ["make", "all"],
+            cwd=str(example_project),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, f"Example 'make all' failed:\n{result.stderr}\n{result.stdout}"
+
+        release_dir = example_project / "release"
+        binaries = list(release_dir.glob("*"))
+        assert len(binaries) >= 4, f"Expected at least 4 binaries, found {len(binaries)}: {[f.name for f in binaries]}"
+
+        bin_names = [f.name for f in binaries]
+        assert any("esp8266" in n for n in bin_names), f"Missing esp8266 binary in {bin_names}"
+        assert any("esp32" in n for n in bin_names), f"Missing esp32 binary in {bin_names}"
+        assert any("rp2040" in n for n in bin_names), f"Missing rp2040 binary in {bin_names}"
+        assert any("rp2350" in n for n in bin_names), f"Missing rp2350 binary in {bin_names}"

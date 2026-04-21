@@ -74,6 +74,9 @@
 stc_appconfig_t stcAppConfig = {
   {INITIAL_SSID_STATION_MODE},
   {INITIAL_PASSWORD_STATION_MODE},
+  {INITIAL_SSID_AP_MODE},
+  {INITIAL_PASSWORD_AP_MODE},
+  {INITIAL_HOSTNAME},
   {INITIAL_WWW_NAME},
   {INITIAL_WWW_PASS},
   /*APPVARS_INIT*/
@@ -203,6 +206,9 @@ void AppConfig_Init(WebServer* pWebServerHandle)
       stcAppConfig.u32magic = 0xCFDFAABB;
       AppConfig_SetStaSsid(INITIAL_SSID_STATION_MODE);
       AppConfig_SetStaPassword(INITIAL_PASSWORD_STATION_MODE);
+      AppConfig_SetApSsid(INITIAL_SSID_AP_MODE);
+      AppConfig_SetApPassword(INITIAL_PASSWORD_AP_MODE);
+      AppConfig_SetHostname(INITIAL_HOSTNAME);
       AppConfig_SetWwwUser(INITIAL_WWW_NAME);
       AppConfig_SetWwwPass(INITIAL_WWW_PASS);
       /*APPVARS_INIT_SETUP*/
@@ -355,13 +361,109 @@ const char* AppConfig_GetWwwPass(void)
  * 
  ********************************************* 
  */
-void AppConfig_SetWwwPass(const char* WwwPass)
+ void AppConfig_SetWwwPass(const char* WwwPass)
+ {
+   if (bInitDone == false)
+   {
+     AppConfig_Init(NULL);
+   }
+   strncpy(stcAppConfig.wwwPass,WwwPass,32);
+   AppConfig_Write();
+ }
+
+/**********************************************
+ * Get ApSsid - Wifi AP SSID
+ * 
+ * \return ApSsid
+ **********************************************
+ */
+const char* AppConfig_GetApSsid(void)
 {
   if (bInitDone == false)
   {
     AppConfig_Init(NULL);
   }
-  strncpy(stcAppConfig.wwwPass,WwwPass,32);
+  return stcAppConfig.ssidAp;
+}
+
+/*********************************************
+ * Set ApSsid - Wifi AP SSID
+ * 
+ * \param ApSsid AP SSID
+ * 
+ ********************************************* 
+ */
+void AppConfig_SetApSsid(const char* ApSsid)
+{
+  if (bInitDone == false)
+  {
+    AppConfig_Init(NULL);
+  }
+  strncpy(stcAppConfig.ssidAp,ApSsid,32);
+  AppConfig_Write();
+}
+
+/**********************************************
+ * Get ApPassword - Wifi AP Password
+ * 
+ * \return ApPassword
+ **********************************************
+ */
+const char* AppConfig_GetApPassword(void)
+{
+  if (bInitDone == false)
+  {
+    AppConfig_Init(NULL);
+  }
+  return stcAppConfig.passwordAp;
+}
+
+/*********************************************
+ * Set ApPassword - Wifi AP Password
+ * 
+ * \param ApPassword AP Password
+ * 
+ ********************************************* 
+ */
+void AppConfig_SetApPassword(const char* ApPassword)
+{
+  if (bInitDone == false)
+  {
+    AppConfig_Init(NULL);
+  }
+  strncpy(stcAppConfig.passwordAp,ApPassword,32);
+  AppConfig_Write();
+}
+
+/**********************************************
+ * Get Hostname - Hostname
+ * 
+ * \return Hostname
+ **********************************************
+ */
+const char* AppConfig_GetHostname(void)
+{
+  if (bInitDone == false)
+  {
+    AppConfig_Init(NULL);
+  }
+  return stcAppConfig.hostname;
+}
+
+/*********************************************
+ * Set Hostname - Hostname
+ * 
+ * \param Hostname Hostname
+ * 
+ ********************************************* 
+ */
+void AppConfig_SetHostname(const char* Hostname)
+{
+  if (bInitDone == false)
+  {
+    AppConfig_Init(NULL);
+  }
+  strncpy(stcAppConfig.hostname,Hostname,32);
   AppConfig_Write();
 }
 
