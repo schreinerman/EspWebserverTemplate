@@ -181,9 +181,9 @@ static const PLACE_IROM char successResponse[] = "<META http-equiv=\"refresh\" c
     HTTPUpload &upload = pWebServer->upload();
     if (upload.status == UPLOAD_FILE_START) {
 #if defined(ARDUINO_ARCH_RP2040)
-      FSInfo64 i;
+      FSInfo i;
       LittleFS.begin();
-      LittleFS.info64(i);
+      LittleFS.info(i);
 #endif
       
 #if defined(ARDUINO_ARCH_ESP8266) || defined(ARDUINO_ARCH_RP2040)
