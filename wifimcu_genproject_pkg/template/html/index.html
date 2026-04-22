@@ -26,15 +26,17 @@
         let overlay = document.getElementById("overlay");
         fetch('/cmd/keepalive')
             .then(data => {
+                console.log('Success:', data);
                 if (data.ok) {
-                    overlay.classList.remove("show");
+                    overlay.style.display = "none";
                 } else {
-                    overlay.classList.add("show");
+                    overlay.style.display = "block";
                 }
             })
             .catch((error) => {
                 let overlay = document.getElementById("overlay");
-                overlay.classList.add("show");
+                console.log('Error:', error);
+                overlay.style.display = "block";
             });
     }
 

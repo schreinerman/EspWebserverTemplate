@@ -219,9 +219,6 @@ button:active {
     background: #333333;
     opacity: 0.8;
     z-index: 100;
-}
-
-#overlay.show {
     display: flex;
     align-items: center;
     justify-content: center;
