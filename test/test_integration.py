@@ -21,7 +21,7 @@ import pytest
 # generator is at EspWebserverTemplate/wifimcu-genproject.py
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent  # EspWebserverTemplate/
-TEMPLATE_DIR = PROJECT_ROOT / "template"
+TEMPLATE_DIR = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template"
 GENPROJECT = PROJECT_ROOT / "wifimcu-genproject.py"
 
 # Pattern to match generated test projects for cleanup

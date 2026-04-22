@@ -22,7 +22,7 @@ from tkinter import filedialog, messagebox, ttk
 from wifimcu_genproject_gui import build_config_dict, validate_form
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-TEMPLATE_DIR = SCRIPT_DIR / "template"
+TEMPLATE_DIR = SCRIPT_DIR / "wifimcu_genproject_pkg" / "template"
 GENPROJECT_SCRIPT = SCRIPT_DIR / "wifimcu-genproject.py"
 
 ALL_VAR_TYPES = [

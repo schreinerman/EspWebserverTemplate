@@ -22,17 +22,25 @@ from pathlib import Path
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
-        description="Generate a new Arduino webserver project from template"
+        description="Generate a new Arduino webserver project from template",
     )
     parser.add_argument(
         "--name",
-        required=True,
-        help="Name of the new project directory",
+        required=False,
+        help="Name of the new project directory (required unless --update)",
     )
     parser.add_argument(
         "--conf",
-        required=True,
-        help="Path to the application JSON configuration file",
+        required=False,
+        help="Path to the application JSON configuration file (required unless --update)",
+    )
+    parser.add_argument(
+        "--update",
+        metavar="PROJECT_DIR",
+        nargs="?",
+        const="",
+        default=None,
+        help="Update an existing project with latest template sources (src/wifimcu/, utils/, Makefile, build.sh; optional: project dir)",
     )
     return parser.parse_args()
 
@@ -89,8 +97,11 @@ def copy_template(src: Path, dst: Path) -> None:
         print(f"Error: Destination already exists: {dst}", file=sys.stderr)
         sys.exit(1)
 
+    def _ignore_dirs(_, dirs):
+        return [d for d in dirs if d in (".vscode", ".github")]
+
     try:
-        shutil.copytree(src, dst, dirs_exist_ok=False)
+        shutil.copytree(src, dst, dirs_exist_ok=False, ignore=_ignore_dirs)
     except shutil.Error as e:
         print(f"Error: Failed to copy template: {e}", file=sys.stderr)
         sys.exit(1)
@@ -161,19 +172,124 @@ def run_script(project_dir: Path, script_name: str, script_args: list[str] | Non
         sys.exit(1)
 
 
+def update_project(template_dir: Path, project_dir: Path) -> None:
+    """Update an existing project with latest template sources.
+
+    Copies: src/wifimcu/*.cpp, src/wifimcu/*.h, utils/*.py,
+            Makefile, build.sh from template to project.
+    For sketch.yaml, asks the user if it should be overwritten.
+
+    Args:
+        template_dir: Path to the template directory.
+        project_dir: Path to the existing project directory.
+
+    Raises:
+        SystemExit: If project directory does not exist or is invalid.
+    """
+    project_dir = project_dir.resolve()
+    # Files to update (from template root to project root)
+    root_files = ["Makefile", "build.sh"]
+
+    # Files to update in src/wifimcu/
+    wifimcu_files = list(template_dir.glob("src/wifimcu/*.cpp")) + list(template_dir.glob("src/wifimcu/*.h"))
+
+    # Files to update in utils/
+    utils_files = list(template_dir.glob("utils/*.py"))
+
+    if not project_dir.is_dir():
+        print(f"Error: Project directory not found: {project_dir}", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Updating project: {project_dir}")
+    print(f"  Template: {template_dir}")
+    print()
+
+    # Update root files
+    for src_file in root_files:
+        src = template_dir / src_file
+        dst = project_dir / src_file
+        if src.is_file():
+            if dst.is_file():
+                shutil.copy2(src, dst)
+                print(f"  Updated: {src_file}")
+            else:
+                print(f"  New file: {src_file}")
+                shutil.copy2(src, dst)
+        else:
+            print(f"  Skipped (not in template): {src_file}")
+
+    # Update src/wifimcu/ files
+    for src_file in wifimcu_files:
+        dst = project_dir / src_file.relative_to(template_dir)
+        if dst.is_file():
+            shutil.copy2(src_file, dst)
+            print(f"  Updated: {dst}")
+        else:
+            print(f"  New file: {dst}")
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dst)
+
+    # Update utils/ files
+    for src_file in utils_files:
+        dst = project_dir / src_file.relative_to(template_dir)
+        if dst.is_file():
+            shutil.copy2(src_file, dst)
+            print(f"  Updated: {dst}")
+        else:
+            print(f"  New file: {dst}")
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dst)
+
+    # Handle sketch.yaml separately - ask user
+    sketch_src = template_dir / "sketch.yaml"
+    sketch_dst = project_dir / "sketch.yaml"
+    if sketch_src.is_file():
+        if sketch_dst.is_file():
+            response = input("\n  sketch.yaml exists in project. Overwrite? [y/N]: ").strip().lower()
+            if response in ("y", "yes"):
+                shutil.copy2(sketch_src, sketch_dst)
+                print("  Updated: sketch.yaml")
+            else:
+                print("  Skipped: sketch.yaml")
+        else:
+            shutil.copy2(sketch_src, sketch_dst)
+            print("  New file: sketch.yaml")
+
+    # Re-run build scripts
+    print()
+    print("  Re-running build scripts...")
+    run_script(project_dir, "update-appconfig.py")
+    run_script(project_dir, "update-favicon.py")
+    run_script(project_dir, "update-webstore.py")
+
+    print(f"\nProject '{project_dir.name}' updated successfully.")
+
+
 def main() -> None:
     """Main entry point for the project generator."""
     args = parse_args()
 
     script_path = Path(__file__).resolve()
     script_dir = script_path.parent
-    template_dir = script_dir / "template"
-    project_dir = script_dir / args.name
-    config_path = Path(args.conf)
+    template_dir = script_dir / "wifimcu_genproject_pkg" / "template"
 
     if not template_dir.is_dir():
         print(f"Error: Template directory not found: {template_dir}", file=sys.stderr)
         sys.exit(1)
+
+    # --update mode
+    if args.update is not None:
+        update_dir = Path(args.update) if args.update else Path.cwd()
+        update_project(template_dir, update_dir)
+        return
+
+    # Normal generation mode
+    if not args.name or not args.conf:
+        print("Error: --name and --conf are required (or use --update)", file=sys.stderr)
+        sys.exit(1)
+
+    project_dir = Path.cwd() / args.name
+    config_path = Path(args.conf)
 
     print(f"Generating project: {args.name}")
     print(f"  Template: {template_dir}")

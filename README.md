@@ -6,13 +6,41 @@ Supported targets: ESP8266, ESP32, Raspberry Pi Pico W (RP2040), Raspberry Pi Pi
 
 The file `example_app.json` contains example configuration for user-defined variables that can be configured via the web interface.
 
+## Installation
+
+### One-Step Install (Recommended)
+
+```bash
+bash install.sh all
+```
+
+This installs all Python dependencies, the `wifimcu-genproject` CLI tool, and `arduino-cli`.
+
+### Manual Install
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m pip install -e .
+```
+
+### Windows (WSL)
+
+```bash
+wsl bash install.sh all
+```
+
+Or use the provided batch file from PowerShell/CMD:
+
+```powershell
+.\install.bat all
+```
+
 ## Quick Start
 
 To create a new Arduino project `myfirstwebserver`:
 
 ```bash
-python3 -m pip install -r requirements.txt
-python3 wifimcu-genproject.py --name "myfirstwebserver" --conf "example_app.json"
+wifimcu-genproject --name "myfirstwebserver" --conf "example_app.json"
 cd myfirstwebserver
 ```
 

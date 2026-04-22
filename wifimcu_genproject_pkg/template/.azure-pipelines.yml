@@ -1,0 +1,38 @@
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.11'
+      addToPath: true
+
+  - script: |
+      python3 -m pip install --upgrade pip
+      python3 -m pip install -r requirements.txt
+    displayName: 'Install Python dependencies & arduino-cli'
+
+  - script: |
+      sudo chmod +x ./build.sh
+      ./build.sh prepare
+    displayName: 'Prepare build environment'
+
+  - script: ./build.sh build
+    displayName: 'Build firmware'
+
+  - task: PublishPipelineArtifact@1
+    inputs:
+      targetPath: 'release'
+      artifact: 'firmware'
+      publishLocation: 'pipeline'

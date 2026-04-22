@@ -15,7 +15,7 @@ import pytest
 
 TEST_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = TEST_DIR.parent  # EspWebserverTemplate/
-TEMPLATE_DIR = PROJECT_ROOT / "template"
+TEMPLATE_DIR = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template"
 GENPROJECT_GUI = PROJECT_ROOT / "wifimcu-genproject-gui.py"
 
 # Add script dir to path for importing the shared module
@@ -277,14 +277,14 @@ class TestMakeInstall:
 
     def test_makefile_has_install_target(self):
         """Test that Makefile contains install target."""
-        makefile_path = PROJECT_ROOT / "template" / "Makefile"
+        makefile_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "Makefile"
         content = makefile_path.read_text()
         assert "install:" in content
         assert "arduino-cli" in content
 
     def test_install_target_in_all(self):
         """Test that 'all' depends on install."""
-        makefile_path = PROJECT_ROOT / "template" / "Makefile"
+        makefile_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "Makefile"
         content = makefile_path.read_text()
         lines = content.split('\n')
         for line in lines:
@@ -294,20 +294,20 @@ class TestMakeInstall:
 
     def test_install_checks_arduino_cli(self):
         """Test that install target checks for arduino-cli."""
-        makefile_path = PROJECT_ROOT / "template" / "Makefile"
+        makefile_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "Makefile"
         content = makefile_path.read_text()
         assert "command -v arduino-cli" in content or "which arduino-cli" in content
 
     def test_install_handles_linux(self):
         """Test that install target handles Linux."""
-        makefile_path = PROJECT_ROOT / "template" / "Makefile"
+        makefile_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "Makefile"
         content = makefile_path.read_text()
         assert "Linux" in content
         assert "apt-get" in content
 
     def test_install_handles_macos(self):
         """Test that install target handles macOS."""
-        makefile_path = PROJECT_ROOT / "template" / "Makefile"
+        makefile_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "Makefile"
         content = makefile_path.read_text()
         assert "Darwin" in content
         assert "brew" in content
@@ -318,29 +318,64 @@ class TestAppconfigTemplate:
 
     def test_template_has_ap_ssid_implementation(self):
         """Test that template cpp implements AppConfig_GetApSsid."""
-        cpp_path = PROJECT_ROOT / "template" / "utils" / "template" / "appconfig.cpp"
+        cpp_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "utils" / "template" / "appconfig.cpp"
         content = cpp_path.read_text()
         assert "AppConfig_GetApSsid(void)" in content
         assert "return stcAppConfig.ssidAp" in content
 
     def test_template_has_ap_password_implementation(self):
         """Test that template cpp implements AppConfig_GetApPassword."""
-        cpp_path = PROJECT_ROOT / "template" / "utils" / "template" / "appconfig.cpp"
+        cpp_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "utils" / "template" / "appconfig.cpp"
         content = cpp_path.read_text()
         assert "AppConfig_GetApPassword(void)" in content
         assert "return stcAppConfig.passwordAp" in content
 
     def test_template_has_hostname_implementation(self):
         """Test that template cpp implements AppConfig_GetHostname."""
-        cpp_path = PROJECT_ROOT / "template" / "utils" / "template" / "appconfig.cpp"
+        cpp_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "utils" / "template" / "appconfig.cpp"
         content = cpp_path.read_text()
         assert "AppConfig_GetHostname(void)" in content
         assert "return stcAppConfig.hostname" in content
 
     def test_template_has_ap_init_setup(self):
         """Test that template initializes AP and hostname in InitData."""
-        cpp_path = PROJECT_ROOT / "template" / "utils" / "template" / "appconfig.cpp"
+        cpp_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template" / "utils" / "template" / "appconfig.cpp"
         content = cpp_path.read_text()
         assert "AppConfig_SetApSsid(INITIAL_SSID_AP_MODE)" in content
         assert "AppConfig_SetApPassword(INITIAL_PASSWORD_AP_MODE)" in content
         assert "AppConfig_SetHostname(INITIAL_HOSTNAME)" in content
+
+
+class TestCLITool:
+    """Tests for the wifimcu-genproject CLI tool installation."""
+
+    def test_pyproject_toml_exists(self):
+        """Test that pyproject.toml exists for pip install."""
+        pyproject = PROJECT_ROOT / "pyproject.toml"
+        assert pyproject.exists(), "pyproject.toml must exist for pip install"
+
+    def test_pyproject_has_scripts(self):
+        """Test that pyproject.toml defines wifimcu-genproject script."""
+        content = (PROJECT_ROOT / "pyproject.toml").read_text()
+        assert "wifimcu-genproject" in content
+
+    def test_install_sh_exists(self):
+        """Test that install.sh exists."""
+        assert (PROJECT_ROOT / "install.sh").exists()
+
+    def test_install_bat_exists(self):
+        """Test that install.bat exists."""
+        assert (PROJECT_ROOT / "install.bat").exists()
+
+    def test_package_has_core_module(self):
+        """Test that the package has a core module with main()."""
+        core_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "core.py"
+        assert core_path.exists()
+        content = core_path.read_text()
+        assert "def main()" in content
+
+    def test_package_has_init_with_main(self):
+        """Test that the package __init__.py exports main."""
+        init_path = PROJECT_ROOT / "wifimcu_genproject_pkg" / "__init__.py"
+        content = init_path.read_text()
+        assert "main" in content

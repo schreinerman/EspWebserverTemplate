@@ -15,8 +15,8 @@ import pytest
 
 # Add the project root to the path
 SCRIPT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = SCRIPT_DIR
-TEMPLATE_DIR = PROJECT_ROOT / "template"
+PROJECT_ROOT = SCRIPT_DIR.parent  # EspWebserverTemplate/
+TEMPLATE_DIR = PROJECT_ROOT / "wifimcu_genproject_pkg" / "template"
 GENPROJECT = PROJECT_ROOT / "wifimcu-genproject.py"
 
 # Test config file
@@ -56,7 +56,11 @@ def test_project(tmp_path):
     Cleans up after the test.
     """
     project_name = "test-generated"
-    project_dir = tmp_path / project_name
+    project_dir = PROJECT_ROOT / project_name
+
+    # Ensure clean state
+    if project_dir.exists():
+        shutil.rmtree(project_dir)
 
     result = subprocess.run(
         [sys.executable, str(GENPROJECT), "--name", project_name, "--conf", str(TEST_CONFIG_PATH)],
@@ -89,7 +93,7 @@ class TestProjectGenerator:
 
     def test_ino_file_renamed(self, test_project):
         """Test that template.ino is renamed to project name."""
-        project_name = TEST_CONFIG["project"]["name"]
+        project_name = "test-generated"  # matches fixture
         assert (test_project / f"{project_name}.ino").exists()
         assert not (test_project / "template.ino").exists()
 
@@ -125,7 +129,7 @@ class TestProjectGenerator:
         assert htmlfs.exists()
         content = htmlfs.read_text()
         assert "HtmlFs_Init" in content
-        assert "au8index_html" in content
+        assert "au8html_index" in content
 
     def test_favicon_generated(self, test_project):
         """Test that favicon icons are generated."""
@@ -227,10 +231,10 @@ class TestConfigValidation:
         )
         assert result.returncode != 0
 
-    def test_destination_exists(self, tmp_path):
+    def test_destination_exists(self):
         """Test that existing destination is rejected."""
-        project_dir = tmp_path / "existing-proj"
-        project_dir.mkdir()
+        project_dir = PROJECT_ROOT / "existing-proj"
+        project_dir.mkdir(exist_ok=True)
 
         result = subprocess.run(
             [sys.executable, str(GENPROJECT), "--name", "existing-proj", "--conf", str(TEST_CONFIG_PATH)],
@@ -239,6 +243,9 @@ class TestConfigValidation:
             text=True,
         )
         assert result.returncode != 0
+
+        if project_dir.exists():
+            shutil.rmtree(project_dir)
 
 
 class TestVariableTypes:
@@ -258,7 +265,7 @@ class TestVariableTypes:
         ("Int64", "int64_t", 0),
         ("Bool", "bool", 0),
     ])
-    def test_all_variable_types(self, tmp_path, var_type, expected_type, expected_size):
+    def test_all_variable_types(self, var_type, expected_type, expected_size):
         """Test that all 12 variable types generate correct C code."""
         config = {
             "project": {"name": "type-test", "version": "1.0.0"},
@@ -271,8 +278,12 @@ class TestVariableTypes:
                 {"name": "TestVar", "description": "Test", "type": var_type, "initial": "0"},
             ],
         }
-        config_path = tmp_path / "type_test.json"
+        config_path = TEST_CONFIG_PATH.parent / "__type_test_temp.json"
         config_path.write_text(json.dumps(config))
+
+        project_dir = PROJECT_ROOT / "type-test"
+        if project_dir.exists():
+            shutil.rmtree(project_dir)
 
         result = subprocess.run(
             [sys.executable, str(GENPROJECT), "--name", "type-test", "--conf", str(config_path)],
@@ -282,6 +293,9 @@ class TestVariableTypes:
         )
         assert result.returncode == 0
 
-        header = tmp_path / "type-test" / "src" / "appconfig.h"
+        header = project_dir / "src" / "appconfig.h"
         content = header.read_text()
         assert expected_type in content
+
+        shutil.rmtree(project_dir)
+        config_path.unlink()
