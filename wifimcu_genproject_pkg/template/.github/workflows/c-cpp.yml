@@ -1,0 +1,29 @@
+name: C/C++ CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Python dependencies & arduino-cli
+      run: |
+        sudo chmod +x ./build.sh
+        ./build.sh prepare
+
+    - name: Make firmware
+      run: ./build.sh build
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: firmware
+        path: release/*
+      

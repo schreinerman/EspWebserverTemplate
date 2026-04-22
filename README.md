@@ -2,16 +2,73 @@
 
 This project generates a new Arduino project containing everything for a simple WebServer application.
 
-You can use ESP32, ESP8266 or Raspberry Pi Pico W
+Supported targets: ESP8266, ESP32, Raspberry Pi Pico W (RP2040), Raspberry Pi Pico W 2 (RP2350)
 
-In the file named `example_app.json` is containing already some hints, how to specify variables which can be configured via webinterface.
+The file `example_app.json` contains example configuration for user-defined variables that can be configured via the web interface.
 
-To create a new Arduino project `myfirstwebserver` following steps are required:
+## Installation
+
+### One-Step Install (Recommended)
+
+```bash
+bash install.sh all
 ```
-python -m pip install -r requirements.txt
-python wifimcu-genproject.py --name "myfirstwebserver" --conf "example_app.json"
+
+This installs all Python dependencies, the `wifimcu-genproject` CLI tool, and `arduino-cli`.
+
+### Manual Install
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m pip install -e .
 ```
 
-After putting your website into the html folder, you need to navigate into the projects root folder and run `python create_web_store.py` before building and uploading the project into the ESP8266 / EPS32.
+### Windows (WSL)
+
+```bash
+wsl bash install.sh all
+```
+
+Or use the provided batch file from PowerShell/CMD:
+
+```powershell
+.\install.bat all
+```
+
+## Quick Start
+
+To create a new Arduino project `myfirstwebserver`:
+
+```bash
+wifimcu-genproject --name "myfirstwebserver" --conf "example_app.json"
+cd myfirstwebserver
+```
+
+## Building
+
+```bash
+make all
+```
+
+This builds firmware for all supported targets (ESP8266, ESP32, RP2040, RP2350) and outputs binaries to the `release/` directory.
+
+## Configuration
+
+Edit `appconfig.json` to customize:
+- Project name and version
+- WiFi credentials (STA and AP mode)
+- Device hostname
+- User-defined variables (String32/64/128, UInt8/16/32, Int8/16/32, Bool)
+
+## Web Interface
+
+The generated firmware provides a web interface at the device IP address:
+- `/` — Main page with device status
+- `/config/` — Variable configuration page
+- `/firmware` — OTA firmware upload
+
+## CI/CD
+
+The project includes CI pipelines for GitHub Actions, GitLab CI, and Azure Pipelines. See the respective pipeline files for configuration.
 
 

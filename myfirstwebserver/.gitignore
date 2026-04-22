@@ -1,0 +1,11 @@
+# Build artifacts
+build/*
+release/*
+
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store

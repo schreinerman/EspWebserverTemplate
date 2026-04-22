@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# Test artifacts
+bad/
+e2e-out/
+existing/
+minimal-test/
+type-test/
+test-generated/
+ci-test-project/
+bad-proj/
+
+# Generated project build outputs
+build/
+release/
+
+# Temp
+tmp/
+
+myfirstwebserver/
