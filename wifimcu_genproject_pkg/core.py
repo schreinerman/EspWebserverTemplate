@@ -183,8 +183,8 @@ def update_project(template_dir: Path, project_dir: Path) -> None:
     project_dir = project_dir.resolve()
 
     root_files = ["Makefile", "build.sh"]
-    wifimcu_files = list(template_dir.glob("src/wifimcu/*.cpp")) + list(template_dir.glob("src/wifimcu/*.h"))
-    utils_files = list(template_dir.glob("utils/*.py"))
+    wifimcu_files = list(template_dir.glob("src/wifimcu/**/*.cpp")) + list(template_dir.glob("src/wifimcu/**/*.h"))
+    utils_files = list(template_dir.glob("utils/**/*.py"))
 
     if not project_dir.is_dir():
         print(f"Error: Project directory not found: {project_dir}", file=sys.stderr)
@@ -207,25 +207,20 @@ def update_project(template_dir: Path, project_dir: Path) -> None:
         else:
             print(f"  Skipped (not in template): {src_file}")
 
-    for src_file in wifimcu_files:
-        dst = project_dir / src_file.relative_to(template_dir)
-        if dst.is_file():
-            shutil.copy2(src_file, dst)
-            print(f"  Updated: {dst}")
-        else:
-            print(f"  New file: {dst}")
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, dst)
-
-    for src_file in utils_files:
-        dst = project_dir / src_file.relative_to(template_dir)
-        if dst.is_file():
-            shutil.copy2(src_file, dst)
-            print(f"  Updated: {dst}")
-        else:
-            print(f"  New file: {dst}")
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src_file, dst)
+    for src_dir in ["src/wifimcu", "utils"]:
+        src_base = template_dir / src_dir
+        dst_base = project_dir / src_dir
+        if src_base.is_dir():
+            for src_file in src_base.rglob("*"):
+                if src_file.is_file():
+                    dst = dst_base / src_file.relative_to(src_base)
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    if dst.is_file():
+                        shutil.copy2(src_file, dst)
+                        print(f"  Updated: {dst}")
+                    else:
+                        print(f"  New file: {dst}")
+                        shutil.copy2(src_file, dst)
 
     sketch_src = template_dir / "sketch.yaml"
     sketch_dst = project_dir / "sketch.yaml"

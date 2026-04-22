@@ -84,8 +84,11 @@ stc_appconfig_t stcAppConfig = {
 };
 
 stc_webconfig_description_t astcAppConfigDescription[] = {
-    {enWebConfigTypeStringLen32,"ssid","Wifi-SSID"},
-    {enWebConfigTypeStringLen32,"password","Wifi-PSK"},
+    {enWebConfigTypeStringLen32,"stassid","STA-SSID"},
+    {enWebConfigTypeStringLen32,"stapassword","STA-PSK"},
+    {enWebConfigTypeStringLen32,"apssid","AP-SSID"},
+    {enWebConfigTypeStringLen32,"appassword","AP-PSK"},
+    {enWebConfigTypeStringLen32,"hostname","Hostname"},
     {enWebConfigTypeStringLen32,"wwwuser","WWW-User"},
     {enWebConfigTypeStringLen32,"wwwpass","WWW-Pass"},
     /*APPVARS_WEB_DEFINITION*/

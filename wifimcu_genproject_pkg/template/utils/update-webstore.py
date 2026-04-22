@@ -64,6 +64,22 @@ def get_content_type(filename: str) -> str:
         return "image/svg"
     if filename.endswith(".ico"):
         return "image/ico"
+    if filename.endswith(".css"):
+        return "text/css"
+    if filename.endswith(".js"):
+        return "text/javascript"
+    if filename.endswith(".json"):
+        return "application/json"
+    if filename.endswith(".webmanifest"):
+        return "application/manifest+json"
+    if filename.endswith(".woff2"):
+        return "font/woff2"
+    if filename.endswith(".ttf"):
+        return "font/ttf"
+    if filename.endswith(".gif"):
+        return "image/gif"
+    if filename.endswith(".webp"):
+        return "image/webp"
     return "text/plain"
 
 
