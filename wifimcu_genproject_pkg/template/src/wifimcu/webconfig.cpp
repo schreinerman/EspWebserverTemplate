@@ -85,6 +85,12 @@
 
 static const PLACE_IROM char successResponse[] = "<META http-equiv=\"refresh\" content=\"15;URL=/\">Update Success! Rebooting...";
 
+static const PLACE_IROM char exportSuccessResponse[] = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><style>body{background:#000;color:#aaa;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;}a{color:#1189DC;font-size:1.2rem;padding:15px 30px;border:2px solid #1189DC;border-radius:6px;text-decoration:none;}</style></head><body><a href=\"/config/\">Back to Config</a></body></html>";
+
+static const PLACE_IROM char importFormHtml[] = "<!DOCTYPE html><html lang=\"en\"><head><title>Import Config</title><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><style>body{background:#000;color:#aaa;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;}.import-box{background:#2a2a2a;padding:30px;border-radius:8px;width:90%;max-width:400px;}.import-box h2{color:#1189DC;margin:0 0 20px;font-size:1.2rem;}.import-box textarea{width:100%;height:200px;background:#1a1a1a;border:1px solid #444;border-radius:4px;color:#ddd;padding:10px;font-family:monospace;font-size:0.85rem;box-sizing:border-box;resize:vertical;}.import-box textarea:focus{border-color:#1189DC;outline:none;}.import-box .btn-row{display:flex;gap:10px;margin-top:15px;}.import-box button{flex:1;padding:12px;border:none;border-radius:6px;cursor:pointer;font-size:0.9rem;font-weight:bold;}.import-box .btn-import{background:#1189DC;color:#000;}.import-box .btn-back{background:#444;color:#ccc;text-decoration:none;display:flex;align-items:center;justify-content:center;}</style></head><body><div class=\"import-box\"><h2>Import Configuration</h2><form method=\"post\" action=\"/importconfig/\" enctype=\"multipart/form-data\"><textarea name=\"jsondata\" placeholder=\"Paste JSON config here or use file upload...\"></textarea><br><br><input type=\"file\" name=\"configfile\" accept=\".json\" style=\"margin-bottom:10px;\"></form><div class=\"btn-row\"><button type=\"submit\" formaction=\"/importconfig/\" formenctype=\"application/json\" class=\"btn-import\">Import JSON</button><a href=\"/config/\" class=\"btn-back\">Cancel</a></div></div></body></html>";
+
+static const PLACE_IROM char importSuccessResponse[] = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><style>body{background:#000;color:#aaa;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;margin:0;}a{color:#1189DC;font-size:1.2rem;padding:15px 30px;border:2px solid #1189DC;border-radius:6px;text-decoration:none;}</style></head><body><a href=\"/config/\">Back to Config</a></body></html>";
+
 
 /**
  *******************************************************************************
@@ -238,13 +244,32 @@ static void handleConfig() {
   int dataPos = 0;
   int i;
   String postForms = 
-  "<html>"
+  "<!DOCTYPE html>"
+  "<html lang=\"en\">"
   "<head>"
   "<title>App Configuration</title>"
   "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">"
   "<link rel=\"stylesheet\" href=\"/site.css\">"
+  "<style>"
+  ".config-page { padding: 56px 10px 20px; max-width: 500px; margin: 0 auto; }"
+  ".config-item { background: #2a2a2a; border-radius: 8px; margin-bottom: 12px; padding: 14px 16px; }"
+  ".config-item label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }"
+  ".config-item input[type=\"text\"], .config-item input[type=\"number\"], .config-item input[type=\"date\"], .config-item input[type=\"time\"] { width: 100%; padding: 10px 12px; background: #1a1a1a; border: 1px solid #444; border-radius: 4px; color: #ddd; font-size: 0.95rem; box-sizing: border-box; }"
+  ".config-item input:focus { border-color: #1189DC; outline: none; }"
+  ".config-version { text-align: center; padding: 12px; color: #555; font-size: 0.75rem; }"
+  ".config-actions { display: flex; gap: 10px; justify-content: center; padding: 16px; flex-wrap: wrap; }"
+  ".config-actions .btn { flex: 1; min-width: 120px; max-width: 200px; padding: 12px 20px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.9rem; font-weight: bold; text-decoration: none; text-align: center; display: inline-block; }"
+  ".config-actions .btn-save { background: #1189DC; color: #000; }"
+  ".config-actions .btn-save:hover { background: #0f7abf; }"
+  ".config-actions .btn-firmware { background: #444; color: #ccc; }"
+  ".config-actions .btn-firmware:hover { background: #555; }"
+  ".config-actions .btn-import { background: #2a6a2a; color: #ddd; }"
+  ".config-actions .btn-import:hover { background: #1e501e; }"
+  ".config-actions .btn-export { background: #6a6a2a; color: #ddd; }"
+  ".config-actions .btn-export:hover { background: #50501e; }"
+  "</style>"
   "</head>"
-  "<body width=300px>"
+  "<body>"
   "<div class=\"bar\">"
   "<div class=\"topcornerleft\">"
   "<a href=\"/\">"
@@ -253,34 +278,46 @@ static void handleConfig() {
   "</svg>"
   "</a></div>"
   "<div class=\"title\"><script>document.write(document.title);</script></div>"
+  "<div class=\"topcorner\">"
+  "<a href=\"/config/\">"
+  "<svg class=\"mdi-icon-32\" viewBox=\"0 0 32 32\">"
+  "<path fill=\"#1189DC\" d=\"M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z\" />"
+  "</svg>"
+  "</a>"
   "</div>"
-  "<div class=\"formular\">"
-  "<form method=\"post\" enctype=\"application/x-www-form-urlencoded\" action=\"/postform/\">"
-  "<table>";
+  "</div>"
+  "<div class=\"config-page\">"
+  "<form method=\"post\" enctype=\"application/x-www-form-urlencoded\" action=\"/postform/\">";
   
   for(i = 0;i < pstcWebConfig->ItemCount;i++)
   {
-    postForms += "<tr><td>" + String(pstcWebConfig->astcData[i].description) + "</td><td><input type=\"";
+    String valueStr = typeToString(pstcWebConfig->astcData[i].type,pstcWebConfig->pu8Data,&dataPos);
+    String inputType = "text";
     switch(pstcWebConfig->astcData[i].type)
     {
       case enWebConfigTypeTime:
-        postForms += "time";
+        inputType = "time";
         break;
       case enWebConfigTypeDate:
-        postForms += "date";
+        inputType = "date";
         break;
       default:
-        postForms += "text";
+        inputType = "text";
         break;
     }
-    postForms += "\" ";
-    postForms += "value=\"" + typeToString(pstcWebConfig->astcData[i].type,pstcWebConfig->pu8Data,&dataPos) + "\" ";
-    postForms += "name=\"" + String(pstcWebConfig->astcData[i].name) + "\"></td></tr>";
+    postForms += "<div class=\"config-item\">"
+      "<label>" + String(pstcWebConfig->astcData[i].description) + "</label>"
+      "<input type=\"" + inputType + "\" value=\"" + valueStr + "\" name=\"" + String(pstcWebConfig->astcData[i].name) + "\">"
+    "</div>";
   }
   
-  postForms += "<tr><td>Version</td><td>" APP_VERSION "</td><tr>"
-  "<tr><td>&nbsp;</td><td align=right><a href=\"/firmware\" class=\"button\">FW Update</a>&nbsp;&nbsp;<input type=\"submit\" value=\"Save\"></td></tr>"
-  "</table>"
+  postForms += "<div class=\"config-version\">v" APP_VERSION "</div>"
+  "<div class=\"config-actions\">"
+    "<a href=\"/exportconfig\" class=\"btn btn-export\">Export</a>"
+    "<a href=\"/importconfig\" class=\"btn btn-import\">Import</a>"
+    "<a href=\"/firmware\" class=\"btn btn-firmware\">FW Update</a>"
+    "<button type=\"submit\" class=\"btn btn-save\">Save</button>"
+  "</div>"
   "</form>"
   "</div>"
   "</body>"
@@ -289,6 +326,62 @@ static void handleConfig() {
       return _pServer->requestAuthentication();
     }
   _pServer->send(200,"text/html",postForms);
+}
+
+static void handleExportConfig() {
+  if (!_pServer->authenticate(AppConfig_GetWwwUser(), AppConfig_GetWwwPass())) {
+      return _pServer->requestAuthentication();
+    }
+  int dataPos = 0;
+  int i;
+  String json = "{\"version\":\"" APP_VERSION "\",\"config\":{";
+  bool first = true;
+  for(i = 0;i < pstcWebConfig->ItemCount;i++) {
+    String valueStr = typeToString(pstcWebConfig->astcData[i].type,pstcWebConfig->pu8Data,&dataPos);
+    if(!first) json += ",";
+    json += "\"" + String(pstcWebConfig->astcData[i].name) + "\":\"" + valueStr + "\"";
+    first = false;
+  }
+  json += "}}";
+  _pServer->setContentLength(json.length());
+  _pServer->send(200, "application/json", json);
+}
+
+static void handleImportConfigGet() {
+  if (!_pServer->authenticate(AppConfig_GetWwwUser(), AppConfig_GetWwwPass())) {
+      return _pServer->requestAuthentication();
+    }
+  _pServer->send(200,"text/html",importFormHtml);
+}
+
+static void handleImportConfigPost() {
+  if (!_pServer->authenticate(AppConfig_GetWwwUser(), AppConfig_GetWwwPass())) {
+      return _pServer->requestAuthentication();
+    }
+  if (_pServer->method() != HTTP_POST) {
+    _pServer->send(405, "text/plain", "Method Not Allowed");
+    return;
+  }
+  if(_pServer->hasArg("jsondata")) {
+    String json = _pServer->arg("jsondata");
+    int dataPos = 0;
+    for(int i = 0; i < pstcWebConfig->ItemCount; i++) {
+      String key = "\"" + String(pstcWebConfig->astcData[i].name) + "\":\"";
+      int start = json.indexOf(key);
+      if(start >= 0) {
+        start += key.length();
+        int end = json.indexOf("\"", start);
+        if(end > start) {
+          String val = json.substring(start, end);
+          setValue(i, (char*)val.c_str());
+        }
+      }
+    }
+    AppConfig_Write();
+    _pServer->send(200, "text/html", importSuccessResponse);
+  } else {
+    _pServer->send(200, "text/html", importFormHtml);
+  }
 }
 
 /*************************************
@@ -348,6 +441,9 @@ void WebConfig_Init(WebServer* pWebServerHandle, stc_webconfig_handle_t* pstcHan
   _pServer->on("/config/",handleConfig);
   _pServer->on("/config",handleConfig);
   _pServer->on("/postform/", handleForm);
+  _pServer->on("/exportconfig", handleExportConfig);
+  _pServer->on("/importconfig", handleImportConfigGet);
+  _pServer->on("/importconfig/", handleImportConfigPost);
   #if defined(APP_VERSION)
   _pServer->on("/appversion", []() {
       _pServer->send(200, "text/plain", APP_VERSION);
